@@ -14,6 +14,9 @@ env:
   # the runner shares between steps of one job.
   STATE_IN_CONTAINER: /github/home/tfstate-multy/terraform.tfstate
   TF_CLI_ARGS_init: -lockfile=readonly
+  # Authenticates the dflook actions' OpenTofu download, which is otherwise rate
+  # limited by runner IP.
+  GITHUB_DOT_COM_TOKEN: ${{ github.token }}
 
 jobs:
   tofu:
