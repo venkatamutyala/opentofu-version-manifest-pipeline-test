@@ -41,3 +41,7 @@ resource "null_resource" "captain" {
     loki    = module.loki_s3.bucket
   }
 }
+
+output "environments" {
+  value = var.environments
+}
