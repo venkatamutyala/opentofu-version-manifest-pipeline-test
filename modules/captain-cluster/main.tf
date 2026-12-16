@@ -45,3 +45,7 @@ resource "null_resource" "captain" {
 output "environments" {
   value = var.environments
 }
+
+output "tenant_key" {
+  value = var.tenant_key
+}
