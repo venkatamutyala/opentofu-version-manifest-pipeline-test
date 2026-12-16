@@ -8,7 +8,10 @@ through the GlueOps OpenTofu CD action.
 ## Repo map
 
 - repo root, `modules/`: the stand-in module, tagged `v0.3.0` and `v0.4.0`.
-- `live/`, `live-bump/`: root configurations pinned to those two tags.
+- `live/`, `live-bump/`: root configurations for the single-module stand-in.
+- `modules/tenant-base`, `modules/captain-cluster` and their versioned siblings: a
+  stand-in for a repo that ships several modules, tagged `v0.5.0` and `v0.6.0`.
+- `live-multy/`, `live-multy-bump/`: root configurations for those.
 - `.github/workflows/pipeline.yml`: runs the CD action and asserts on the record.
 
 ## Rules

@@ -1,0 +1,76 @@
+name: multy pipeline test
+
+on:
+  push:
+    branches:
+      - main
+  pull_request:
+    types: [opened, synchronize, reopened]
+  workflow_dispatch:
+
+env:
+  OPENTOFU_VERSION: "1.13.11"
+  # The local backend keeps state in the dflook containers' home directory, which
+  # the runner shares between steps of one job.
+  STATE_IN_CONTAINER: /github/home/tfstate-multy/terraform.tfstate
+  TF_CLI_ARGS_init: -lockfile=readonly
+
+jobs:
+  tofu:
+    runs-on: ubuntu-26.04
+    permissions:
+      contents: read
+      issues: write
+      pull-requests: write
+    steps:
+      # The real thing: plan on a PR; plan and apply on main.
+      - name: OpenTofu CD
+        id: cd
+        uses: GlueOps/github-actions-opentofu-continuous-delivery@81633f23d887192aad7dcfdb8186f78e53a30f2d # v7.0.0
+        with:
+          path: live-multy
+          backend_type: local
+          backend_config: path=${{ env.STATE_IN_CONTAINER }}
+          ENABLE_DANGEROUS_AUTO_APPLY_MODE: "true"
+
+      # Everything below needs the applied state, so it only runs on main. It uses
+      # the dflook actions directly because the CD action can run once per workflow
+      # run (its plan artifact name is fixed).
+      - name: Plan again at v0.5.0
+        if: github.ref_name == 'main'
+        id: replan
+        uses: dflook/tofu-plan@3f5dc358343fb58cd60f83b019e810315aa8258f # v2.2.3
+        with:
+          path: live-multy
+          backend_config: path=${{ env.STATE_IN_CONTAINER }}
+          add_github_comment: "false"
+
+      - name: Check the record at v0.5.0
+        if: github.ref_name == 'main'
+        env:
+          FIRST_CHANGES: ${{ steps.cd.outputs.changes }}
+          REPLAN_CHANGES: ${{ steps.replan.outputs.changes }}
+        run: ./.github/check-multy.sh v0.5.0 "$FIRST_CHANGES" "$REPLAN_CHANGES"
+
+      - name: Apply the bump to v0.6.0
+        if: github.ref_name == 'main'
+        uses: dflook/tofu-apply@c254eb5b2e48978c05587373100d26b604c2182d # v2.2.3
+        with:
+          path: live-multy-bump
+          backend_config: path=${{ env.STATE_IN_CONTAINER }}
+          auto_approve: "true"
+
+      - name: Plan again at v0.6.0
+        if: github.ref_name == 'main'
+        id: replan_bump
+        uses: dflook/tofu-plan@3f5dc358343fb58cd60f83b019e810315aa8258f # v2.2.3
+        with:
+          path: live-multy-bump
+          backend_config: path=${{ env.STATE_IN_CONTAINER }}
+          add_github_comment: "false"
+
+      - name: Check the record at v0.6.0
+        if: github.ref_name == 'main'
+        env:
+          REPLAN_CHANGES: ${{ steps.replan_bump.outputs.changes }}
+        run: ./.github/check-multy.sh v0.6.0 true "$REPLAN_CHANGES"
