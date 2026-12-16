@@ -5,3 +5,7 @@ output "cluster_id" {
 output "node_pool_names" {
   value = keys(module.node_pool)
 }
+
+output "placement" {
+  value = module.waggle.placement
+}

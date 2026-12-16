@@ -1,7 +1,7 @@
 terraform {
   required_providers {
     null = {
-      source  = "registry.terraform.io/hashicorp/null"
+      source  = "hashicorp/null"
       version = "3.2.4"
     }
   }
